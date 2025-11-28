@@ -177,26 +177,52 @@
       const remain = refreshRemain();
       if(remain <= 0) return;
 
-      // デモ保存：質問一覧をローカルに保存（運用時はAPIにPOST）
+      const anonCheckbox = document.getElementById('anon');
+      const nicknameInput = document.getElementById('nickname');
+
+      const nowIso   = new Date().toISOString();
+      const anon     = anonCheckbox.checked;
+      const nickname = nicknameInput.value.trim() || null;
+      const msg      = message.value.trim();
+
+      // デモ保存：スポンサー側（月次ログ）
       const listKey = `${ymKey()}_items`;
       const list = JSON.parse(localStorage.getItem(listKey)||'[]');
       list.push({
-        at: new Date().toISOString(),
+        at: nowIso,
         user: user.username || 'demo',
         tier: user.tier,
-        anon: document.getElementById('anon').checked,
-        nickname: document.getElementById('nickname').value || null,
-        msg: message.value.trim()
+        anon,
+        nickname,
+        msg
       });
       localStorage.setItem(listKey, JSON.stringify(list));
+
+      // ★ 追加：アスリート受信箱用の共通リストにも保存
+      const sharedRaw = localStorage.getItem('goatusQuestions');
+      const shared = sharedRaw ? JSON.parse(sharedRaw) : [];
+
+      // 表示名：匿名なら「匿名スポンサー」 or ニックネーム
+      const displayName = anon
+        ? (nickname || '匿名スポンサー')
+        : (nickname || user.username || 'スポンサー');
+
+      shared.unshift({
+        nickname: displayName,
+        text: msg,
+        createdAt: nowIso,
+        tier: user.tier
+      });
+
+      localStorage.setItem('goatusQuestions', JSON.stringify(shared));
 
       // カウント消費
       addOne(user.username || 'demo');
 
       // UI更新
       message.value = '';
-      document.getElementById('nickname').value = '';
-      document.getElementById('anon').checked = false;
+      nicknameInput.value = '';
+      anonCheckbox.checked = false;
       countEl.textContent = '0';
       const remain2 = refreshRemain();
       doneBox.classList.remove('hidden');
